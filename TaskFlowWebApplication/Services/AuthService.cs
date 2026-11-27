@@ -55,19 +55,28 @@ namespace TaskFlowWebApplication.Services
                 await _context.SaveChangesAsync();
                 return (false, "Người dùng không tồn tại.", null, null);
             }
+            // chặn tài khoản bị khóa hoặc chưa xác thực email
+            if (user.IsActive != 1 || user.IsEmailVerified != 1)
+            {
+                storedToken.RevokedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
 
-            // Lấy danh sách Role của người dùng từ database
+                return (false,"Tài khoản bị vô hiệu hóa hoặc chưa xác thực email.",null,null);
+            }
+            // lấy danh sách Role của người dùng từ database
             var roles = await (
                 from userRole in _context.UserRoles
                 join role in _context.Roles
                     on userRole.RoleId equals role.Id
                 where userRole.UserId == user.UserId
                 select role.Name
-            )
-            .Distinct()
-            .ToListAsync();
-
-            // Tạo Access Token mới có Role Claim
+            ).Distinct().ToListAsync();
+            // không cấp token cho tài khoản chưa có quyền
+            if (roles.Count == 0)
+            {
+                return (false,"Tài khoản chưa được cấp quyền.",null,null);
+            }
+            // tạo Access Token mới có Role Claim
             string accessToken = _tokenService.GenerateAccessToken(user, roles);
             DateTime expiresAt = _tokenService.GetAccessTokenExpiration();
 

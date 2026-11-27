@@ -7,7 +7,7 @@ using TaskFlowWebApplication.Services;
 namespace TaskFlowWebApplication.Controllers
 {
     [ApiController]
-    [Route("api/boardColumns")]
+    [Route("api/columns")]
     [Authorize]
     public class BoardColumnsController : ControllerBase
     {
@@ -21,7 +21,7 @@ namespace TaskFlowWebApplication.Controllers
             var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             return int.TryParse(claim, out userId);
         }
-        [HttpPost("boards/{boardId:int}/columns")]
+        [HttpPost("~/api/boards/{boardId:int}/columns")]
         public async Task<IActionResult> CreateColumn(int boardId, [FromBody] CreateColumnDTO createColumnDTO)
         {
             if (!TryGetCurrentUserId(out int userId))
@@ -55,7 +55,7 @@ namespace TaskFlowWebApplication.Controllers
                 });
             }
         }
-        [HttpGet("boards/{boardId:int}/columns")]
+        [HttpGet("~/api/boards/{boardId:int}/columns")]
         public async Task<IActionResult> GetColumnsByBoard(int boardId)
         {
             if (!TryGetCurrentUserId(out int userId))
@@ -79,7 +79,7 @@ namespace TaskFlowWebApplication.Controllers
                 return Forbid();
             }
         }
-        [HttpPut("columns/{columnId:int}")]
+        [HttpPut("{columnId:int}")]
         public async Task<IActionResult> UpdateColumn(int columnId, [FromBody] UpdateColumnDTO updateColumnDTO)
         {
             if (!TryGetCurrentUserId(out int userId))
@@ -110,7 +110,7 @@ namespace TaskFlowWebApplication.Controllers
                 });
             }
         }
-        [HttpDelete("columns/{columnId:int}")]
+        [HttpDelete("{columnId:int}")]
         public async Task<IActionResult> DeleteColumn(int columnId)
         {
             if (!TryGetCurrentUserId(out int userId))
@@ -135,7 +135,7 @@ namespace TaskFlowWebApplication.Controllers
                 return Conflict(new { message = ex.Message });
             }
         }
-        [HttpPatch("boards/{boardId:int}/columns/reorder")]
+        [HttpPatch("~/api/boards/{boardId:int}/columns/reorder")]
         public async Task<IActionResult> ReorderColumns(int boardId, [FromBody] ReorderColumnsDTO reorderColumnsDTO)
         {
             if (!TryGetCurrentUserId(out int userId))

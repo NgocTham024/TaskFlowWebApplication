@@ -50,7 +50,13 @@ namespace TaskFlowWebApplication.Controller
                     message = "Tài khoản chưa được xác thực. Vui lòng kiểm tra email."
                 });
             }
-
+            if (user.IsActive != 1)
+            {
+                return StatusCode(403, new
+                {
+                    message = "Tài khoản đã bị vô hiệu hóa."
+                });
+            }
             // kiểm tra trạng thái 2FA
             var twoFactor = await _context.UserTwoFactors
                 .FirstOrDefaultAsync(x => x.UserId == user.UserId);

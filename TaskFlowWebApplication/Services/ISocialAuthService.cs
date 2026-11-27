@@ -3,6 +3,7 @@ namespace TaskFlowWebApplication.Services
     public interface ISocialAuthService
     {
         Task<SocialLoginResult> GoogleLoginAsync(string idToken);
+        Task<SocialLoginResult> FacebookLoginAsync(string providerUserId, string email);
     }
 
     public class SocialLoginResult

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using TaskFlowWebApplication.DTOs;
 using TaskFlowWebApplication.Services;
@@ -25,6 +26,7 @@ namespace TaskFlowWebApplication.Controller
 
         [Authorize]
         [HttpPost("2fa/setup")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> SetupTwoFactor()
         {
             var result = await _twoFactorService.SetupAsync(
@@ -35,6 +37,7 @@ namespace TaskFlowWebApplication.Controller
 
         [Authorize]
         [HttpPost("2fa/verify")]
+        [EnableRateLimiting("TwoFactorLimit")]
         public async Task<IActionResult> VerifyTwoFactor(
             [FromBody] VerifyTwoFactorDTO dto)
         {
@@ -58,6 +61,7 @@ namespace TaskFlowWebApplication.Controller
 
         [Authorize]
         [HttpPost("2fa/disable")]
+        [EnableRateLimiting("TwoFactorLimit")]
         public async Task<IActionResult> DisableTwoFactor(
             [FromBody] DisableTwoFactorDTO dto)
         {

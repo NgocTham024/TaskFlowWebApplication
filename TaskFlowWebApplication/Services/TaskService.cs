@@ -277,13 +277,19 @@ namespace TaskFlowWebApplication.Services
             }
             task.Title = updateTaskDTO.Title;
             task.Description = updateTaskDTO.Description;
+            if (updateTaskDTO.PriorityId.HasValue)
+            {
+                bool validPriority = await _context.TaskPriorities.AnyAsync(p => p.Id == updateTaskDTO.PriorityId.Value);
+                if (!validPriority)
+                {
+                    throw new ArgumentException("PriorityId không hợp lệ.");
+                }
+                task.PriorityId = updateTaskDTO.PriorityId.Value;
+            }
             task.UpdatedAt = DateTime.UtcNow;
-
             await _context.SaveChangesAsync();
-
             return true;
         }
-
         private async Task EnsureTaskOwnerAsync(TaskEntity task, int userId)
         {
             if (!await IsOwnerAsync(task.List.Column.Board.WorkspaceId, userId))
@@ -343,27 +349,74 @@ namespace TaskFlowWebApplication.Services
             await _context.SaveChangesAsync();
             return true;
         }
-        public async Task<bool> AssignTaskAsync(int taskId, AssignTaskDTO assignTaskDTO, int userId)
+        public async Task<bool> AssignTaskAsync(int taskId,AssignTaskDTO assignTaskDTO,int userId)
         {
             var task = await GetTaskWithWorkspaceAsync(taskId);
+
             if (task == null)
             {
                 return false;
             }
+
+            // chỉ owner được giao việc
             await EnsureTaskOwnerAsync(task, userId);
-            if (!await IsMemberAsync(task.List.Column.Board.WorkspaceId, assignTaskDTO.UserId))
+            var board = task.List.Column.Board;
+            // người được giao phải thuộc workspace
+            if (!await IsMemberAsync(board.WorkspaceId, assignTaskDTO.UserId))
             {
                 throw new ArgumentException("Người được giao phải là thành viên của không gian làm việc.");
             }
-            if (await _context.TaskAssignees.AnyAsync(a => a.TaskId == taskId && a.UserId == assignTaskDTO.UserId))
+
+            // đã được giao thì không tạo lại thông báo/lịch sử
+            bool alreadyAssigned = await _context.TaskAssignees.AnyAsync(a =>a.TaskId == taskId&& a.UserId == assignTaskDTO.UserId);
+
+            if (alreadyAssigned)
             {
                 return true;
             }
+            var now = DateTime.UtcNow;
+
+            // 1. giao việc
             _context.TaskAssignees.Add(new TaskAssignee
             {
-                TaskId = taskId, UserId = assignTaskDTO.UserId,
-                AssignedBy = userId, AssignedAt = DateTime.UtcNow
+                TaskId = taskId,
+                UserId = assignTaskDTO.UserId,
+                AssignedBy = userId,
+                AssignedAt = now
             });
+
+            // 2. thông báo cho người được giao
+            // không thông báo nếu tự giao cho chính mình
+            if (assignTaskDTO.UserId != userId)
+            {
+                _context.Notifications.Add(new Notification
+                {
+                    UserId = assignTaskDTO.UserId,
+                    ActorId = userId,
+                    TaskId = task.Id,
+                    BoardId = board.Id,
+                    Type = "TaskAssigned",
+                    Message = "Bạn được giao một công việc mới.",
+                    IsRead = false,
+                    CreatedAt = now
+                });
+            }
+
+            // 3. ghi lịch sử hoạt động
+            _context.ActivityLogs.Add(new ActivityLog
+            {
+                WorkspaceId = board.WorkspaceId,
+                BoardId = board.Id,
+                TaskId = task.Id,
+                UserId = userId,
+                Action = "TaskAssigned",
+                EntityType = "Task",
+                EntityId = task.Id,
+                Description =$"Giao công việc cho user {assignTaskDTO.UserId}.",
+                CreatedAt = now
+            });
+
+            //lưu cả giao việc, thông báo và lịch sử cùng nhau
             await _context.SaveChangesAsync();
             return true;
         }

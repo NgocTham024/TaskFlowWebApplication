@@ -77,6 +77,16 @@ namespace TaskFlowWebApplication
             builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
             builder.Services.AddScoped<ITwoFactorService, TwoFactorService>();
             builder.Services.AddScoped<ISocialAuthService, SocialAuthService>();
+            builder.Services.AddHttpClient<GoogleCodeExchangeService>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(20);
+            });
+
+            // tắt log url của client này vì query xác minh chứa token facebook
+            builder.Services.AddHttpClient<FacebookTokenService>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(20);
+            }).RemoveAllLoggers();
 
             // Authentication - JWT
             var jwtSettings = builder.Configuration
@@ -122,8 +132,8 @@ namespace TaskFlowWebApplication
                 options.AddPolicy("AllowFrontend", policy =>
                 {
                     policy.WithOrigins(
-                        "http://localhost:3000",
-                        "http://localhost:5173"
+                         "http://localhost:5173",
+                         "https://localhost:5173"
                     ).AllowAnyMethod().AllowAnyHeader().AllowCredentials();
                 });
             });
@@ -132,9 +142,10 @@ namespace TaskFlowWebApplication
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
             builder.Services.AddProblemDetails();
 
-            // Rate limiting
+            // rate limiting
             builder.Services.AddRateLimiter(options =>
             {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
                 options.AddPolicy("LoginLimiter", context => RateLimitPartition.GetFixedWindowLimiter(
                     partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     factory: _ => new FixedWindowRateLimiterOptions
@@ -146,7 +157,18 @@ namespace TaskFlowWebApplication
                     }));
 
                 options.AddPolicy("TwoFactorLimit", context => RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    partitionKey:
+                        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", factory: _ => new FixedWindowRateLimiterOptions
+                    { 
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    }));
+                options.AddPolicy("SensitiveAuthLimiter", context =>RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey:
+                        $"{context.Request.Path}:" +
+                        $"{context.Connection.RemoteIpAddress}",
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 5,
@@ -168,6 +190,9 @@ namespace TaskFlowWebApplication
             }
 
             app.UseMiddleware<RequestLoggingMiddleware>();
+
+            // Phục vụ file tĩnh từ wwwroot (bao gồm avatars)
+            app.UseStaticFiles();
 
             app.UseHttpsRedirection();
 

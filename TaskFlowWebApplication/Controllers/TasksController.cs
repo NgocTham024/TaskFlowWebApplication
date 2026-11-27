@@ -364,25 +364,6 @@ namespace TaskFlowWebApplication.Controllers
                 return NoContent();
             });
         }
-        [HttpPut("comments/{commentId:int:min(1)}")]
-        public Task<IActionResult> UpdateCommentById(int commentId, [FromBody] SaveTaskCommentDTO saveTaskCommentDTO)
-        {
-            return ExecuteAsync(async userId =>
-            {
-                var result = await _taskService.UpdateCommentByIdAsync(commentId, saveTaskCommentDTO, userId);
-                return Ok(result);
-            });
-        }
-
-        [HttpDelete("comments/{commentId:int:min(1)}")]
-        public Task<IActionResult> DeleteCommentById(int commentId)
-        {
-            return ExecuteAsync(async userId =>
-            {
-                await _taskService.DeleteCommentByIdAsync(commentId, userId);
-                return NoContent();
-            });
-        }
 
         [HttpGet("~/api/workspaces/{workspaceId:int:min(1)}/labels")]
         public Task<IActionResult> GetWorkspaceLabels(int workspaceId)

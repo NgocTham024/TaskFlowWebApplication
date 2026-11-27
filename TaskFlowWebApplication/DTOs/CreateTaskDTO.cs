@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using TaskFlowWebApplication.Models;
 
 namespace TaskFlowWebApplication.DTOs
 {
@@ -13,5 +14,8 @@ namespace TaskFlowWebApplication.DTOs
         public int PriorityId { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? DueDate { get; set; }
+        [EnumDataType(typeof(TaskType))]
+        [Range(1, int.MaxValue, ErrorMessage = "Chọn loại công việc.")]
+        public int TaskTypeId { get; set; }
     }
 }

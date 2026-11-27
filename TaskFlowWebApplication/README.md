@@ -324,3 +324,65 @@ Mở:
 ```
 
 và test các API liên quan.
+## Xem tài khoản đã đăng ký bằng SSMS
+```bash
+SELECT
+    user_id,
+    username,
+    email,
+    is_email_verified,
+    created_at
+FROM dbo.users
+ORDER BY created_at DESC;
+```
+## Xóa tài khoản 
+Lưu ý: Đoạn này xóa tài khoản, không chỉ xóa địa chỉ email.
+```bash
+USE Project_B;
+GO
+
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+
+DECLARE @Email NVARCHAR(255) = N'email-can-xoa';
+DECLARE @UserId INT;
+
+SELECT @UserId = user_id
+FROM dbo.users
+WHERE email = @Email;
+
+IF @UserId IS NULL
+BEGIN
+    RAISERROR(N'Không tìm thấy tài khoản theo email.', 16, 1);
+    RETURN;
+END;
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    DELETE FROM dbo.refresh_tokens
+    WHERE user_id = @UserId;
+
+    DELETE FROM dbo.user_roles
+    WHERE user_id = @UserId;
+
+    DELETE FROM dbo.users
+    WHERE user_id = @UserId
+      AND email = @Email;
+
+    COMMIT TRANSACTION;
+
+    SELECT N'Đã xóa tài khoản.' AS ket_qua;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() <> 0
+    BEGIN
+        ROLLBACK TRANSACTION;
+    END;
+
+    DECLARE @ErrorMessage NVARCHAR(4000);
+    SET @ErrorMessage = ERROR_MESSAGE();
+
+    RAISERROR(N'%s', 16, 1, @ErrorMessage);
+END CATCH;
+```

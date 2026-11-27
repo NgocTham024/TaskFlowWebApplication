@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using TaskFlowWebApplication.DTOs;
 using TaskFlowWebApplication.Services;
 
@@ -7,6 +8,7 @@ namespace TaskFlowWebApplication.Controller
     public partial class AuthController
     {
         [HttpPost("forgot-password")]
+        [EnableRateLimiting("SensitiveAuthLimiter")]
         public async Task<IActionResult> ForgotPassword(
             [FromBody] ForgotPasswordDTO dto)
         {

@@ -37,6 +37,9 @@ namespace TaskFlowWebApplication.Services
         //SETUP 2FA
         public async Task<TwoFactorSetupResponseDTO> SetupAsync(int userId)
         {
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable);
+
             var user = await _context.Users
                 .FirstOrDefaultAsync(x => x.UserId == userId);
 
@@ -74,6 +77,7 @@ namespace TaskFlowWebApplication.Services
             twoFactor.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             //tạo URI cho Google Authenticator
             var issuer = _configuration["TwoFactor:Issuer"]
@@ -115,10 +119,14 @@ namespace TaskFlowWebApplication.Services
             if (!IsValidOtp(code))
                 return false;
 
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable);
+
             var twoFactor = await _context.UserTwoFactors
+                .Include(x => x.User)
                 .FirstOrDefaultAsync(x => x.UserId == userId);
 
-            if (twoFactor == null ||
+            if (twoFactor == null || twoFactor.IsEnabled == 1 ||
                 string.IsNullOrWhiteSpace(
                     twoFactor.PendingSecretKeyProtected))
             {
@@ -149,6 +157,7 @@ namespace TaskFlowWebApplication.Services
             twoFactor.PendingSecretKeyProtected = null;
 
             twoFactor.IsEnabled = 1;
+            twoFactor.User.TwoFactorEnabled = 1;
 
             twoFactor.EnabledAt = DateTime.UtcNow;
 
@@ -157,6 +166,7 @@ namespace TaskFlowWebApplication.Services
             twoFactor.LastUsedTotpStep = matchedStep;
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return true;
         }
@@ -173,6 +183,9 @@ namespace TaskFlowWebApplication.Services
             {
                 return false;
             }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable);
 
             var user = await _context.Users
                 .FirstOrDefaultAsync(x => x.UserId == userId);
@@ -217,6 +230,7 @@ namespace TaskFlowWebApplication.Services
 
             //tắt 2FA và xóa Secret Key
             twoFactor.IsEnabled = 0;
+            user.TwoFactorEnabled = 0;
 
             twoFactor.SecretKeyProtected = null;
 
@@ -239,6 +253,7 @@ namespace TaskFlowWebApplication.Services
             }
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return true;
         }
@@ -399,17 +414,6 @@ namespace TaskFlowWebApplication.Services
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            return challenge.UserId;
-
-
-            //đánh dấu Challenge đã sử dụng
-            challenge.UsedAt = now;
-
-            await _context.SaveChangesAsync();
-
-            await transaction.CommitAsync();
-
-            //trả về UserId nếu OTP hợp lệ
             return challenge.UserId;
         }
 

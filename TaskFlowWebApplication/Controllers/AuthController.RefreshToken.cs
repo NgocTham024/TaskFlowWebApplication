@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace TaskFlowWebApplication.Controller
 {
     public partial class AuthController
     {
         [HttpPost("refresh-token")]
+        [EnableRateLimiting("SensitiveAuthLimiter")]
         public async Task<IActionResult> RefreshToken()
         {
             // lấy refresh token từ HttpOnly Cookie

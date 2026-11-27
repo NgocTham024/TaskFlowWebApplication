@@ -22,7 +22,7 @@ namespace TaskFlowWebApplication.Controllers
             var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             return int.TryParse(userIdClaim, out userId);
         }
-        [HttpPost("workspaces/{workspaceId:int}/boards")]
+        [HttpPost("~/api/workspaces/{workspaceId:int}/boards")]
         public async Task<ActionResult<BoardResponseDTO>> CreateBoard(int workspaceId,[FromBody] CreateBoardDTO createBoardDTO)
         {
             if (!TryGetUserId(out int userId))
@@ -60,7 +60,7 @@ namespace TaskFlowWebApplication.Controllers
                 });
             }
         }
-        [HttpGet("workspaces/{workspaceId:int}/boards")]
+        [HttpGet("~/api/workspaces/{workspaceId:int}/boards")]
         public async Task<ActionResult<List<BoardResponseDTO>>> GetBoardsByWorkspace(int workspaceId)
         {
             if (!TryGetUserId(out int userId))
@@ -81,7 +81,7 @@ namespace TaskFlowWebApplication.Controllers
                 return Forbid();
             }
         }
-        [HttpGet("boards/boardId:int")]
+        [HttpGet("{boardId:int}")]
         public async Task<ActionResult<BoardResponseDTO>> GetBoardById(int boardId)
         {
             if (!TryGetUserId(out int userId))
@@ -105,7 +105,7 @@ namespace TaskFlowWebApplication.Controllers
                 return Forbid();
             }
         }
-        [HttpPut("boards/{boardId:int}")]
+        [HttpPut("{boardId:int}")]
         public async Task<ActionResult<BoardResponseDTO>> UpdateBoard(int boardId,[FromBody] UpdateBoardDTO updateBoardDTO)
         {
             if (!TryGetUserId(out int userId))
@@ -136,7 +136,7 @@ namespace TaskFlowWebApplication.Controllers
                 });
             }
         }
-        [HttpDelete("boards/{boardId:int}")]
+        [HttpDelete("{boardId:int}")]
         public async Task<IActionResult> DeleteBoard(int boardId)
         {
             if (!TryGetUserId(out int userId))

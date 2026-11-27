@@ -36,7 +36,7 @@ namespace TaskFlowWebApplication.Services
                 };
             }
 
-            // 1. Lấy Google Client ID từ appsettings.json
+            // 1. lấy google client id từ appsettings.json
             var clientId = _configuration[
                 "GoogleAuthentication:ClientId"];
 
@@ -52,7 +52,7 @@ namespace TaskFlowWebApplication.Services
                 };
             }
 
-            // 2. Xác minh Google ID Token
+            // 2. xác minh google id token
             GoogleJsonWebSignature.Payload payload;
 
             try
@@ -80,7 +80,7 @@ namespace TaskFlowWebApplication.Services
                 };
             }
 
-            // 3. Kiểm tra thông tin Google
+            // 3. kiểm tra thông tin google
             if (string.IsNullOrWhiteSpace(payload.Subject) ||
                 string.IsNullOrWhiteSpace(payload.Email) ||
                 !payload.EmailVerified)
@@ -92,11 +92,17 @@ namespace TaskFlowWebApplication.Services
                 };
             }
 
-            var provider = "Google";
-            var providerUserId = payload.Subject;
-            var email = payload.Email.Trim().ToLowerInvariant();
+            return await CompleteSocialLoginAsync("Google", payload.Subject, payload.Email.Trim().ToLowerInvariant());
+        }
 
-            // 4. Tìm tài khoản Google đã liên kết
+        public async Task<SocialLoginResult> FacebookLoginAsync(string providerUserId, string email)
+        {
+            return await CompleteSocialLoginAsync("Facebook", providerUserId, email);
+        }
+
+        private async Task<SocialLoginResult> CompleteSocialLoginAsync(string provider, string providerUserId, string email)
+        {
+            // tìm tài khoản đã liên kết với nhà cung cấp
             var socialAccount = await _context.SocialAccounts
                 .Include(x => x.User)
                 .FirstOrDefaultAsync(x =>
@@ -107,7 +113,7 @@ namespace TaskFlowWebApplication.Services
 
             if (socialAccount != null)
             {
-                // Tài khoản Google đã tồn tại
+                // tài khoản đã liên kết
                 user = socialAccount.User;
 
                 if (user == null)
@@ -121,13 +127,25 @@ namespace TaskFlowWebApplication.Services
             }
             else
             {
-                // 5. Kiểm tra email đã tồn tại trong TaskFlow chưa
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    return new SocialLoginResult { Message = "Facebook chưa cung cấp email. Vui lòng cho phép chia sẻ email hoặc đăng nhập bằng tài khoản TaskFlow." };
+                }
+
+                // kiểm tra email đã tồn tại trong taskflow chưa
                 user = await _context.Users
                     .FirstOrDefaultAsync(x => x.Email == email);
 
                 if (user != null)
                 {
-                    // Chỉ tự động liên kết nếu email TaskFlow đã xác minh
+                    if (provider == "Facebook")
+                    {
+                        return new SocialLoginResult { Message = "Email này đã có tài khoản TaskFlow. Vui lòng đăng nhập bằng phương thức cũ; chưa hỗ trợ tự liên kết Facebook theo email." };
+                    }
+
+                    // chỉ tự động liên kết nếu email taskflow đã xác minh
                     if (user.IsEmailVerified == 0)
                     {
                         return new SocialLoginResult
@@ -139,8 +157,8 @@ namespace TaskFlowWebApplication.Services
                 }
                 else
                 {
-                    // 6. Tạo tài khoản TaskFlow mới
-                    var usernameBase = "google_" +
+                    // 6. tạo tài khoản taskflow mới
+                    var usernameBase = provider.ToLowerInvariant() + "_" +
                         providerUserId[..Math.Min(12, providerUserId.Length)];
 
                     var username = usernameBase;
@@ -152,7 +170,7 @@ namespace TaskFlowWebApplication.Services
                         username = $"{usernameBase}_{suffix++}";
                     }
 
-                    // Tài khoản Google không dùng mật khẩu đăng nhập thông thường
+                    // tạo mật khẩu ngẫu nhiên cho tài khoản đăng nhập mạng xã hội
                     var randomPassword =
                         Convert.ToBase64String(
                             System.Security.Cryptography.RandomNumberGenerator
@@ -167,14 +185,37 @@ namespace TaskFlowWebApplication.Services
                         IsEmailVerified = 1, IsActive = 1, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
                     };
 
-                    _context.Users.Add(user);
+                    var defaultRole = await _context.Roles
+                        .SingleOrDefaultAsync(r => r.Name == "User");
 
+                    if (defaultRole == null)
+                    {
+                        return new SocialLoginResult
+                        {
+                            Success = false,
+                            Message = "Chưa cấu hình role User cho tài khoản mới."
+                        };
+                    }
+
+                    _context.Users.Add(user);
                     await _context.SaveChangesAsync();
+                    _context.UserRoles.Add(new UserRole
+                    {
+                        UserId = user.UserId,
+                        RoleId = defaultRole.Id
+                    });
                 }
 
-                // 7. Liên kết Google với tài khoản TaskFlow
+                if (user.IsActive != 1)
+                {
+                    return new SocialLoginResult
+                    {
+                        Success = false,
+                        Message = "Tài khoản đã bị vô hiệu hóa."
+                    };
+                }
 
-                // 7. Liên kết Google với tài khoản TaskFlow
+                // lưu liên kết với tài khoản taskflow
                 var newSocialAccount = new SocialAccount
                 {
                     UserId = user.UserId,
@@ -186,14 +227,23 @@ namespace TaskFlowWebApplication.Services
                 _context.SocialAccounts.Add(newSocialAccount);
 
                 await _context.SaveChangesAsync();
-
+                await transaction.CommitAsync();
             }
 
-            // 8. Kiểm tra tài khoản có bật 2FA không
+            if (user.IsActive != 1)
+            {
+                return new SocialLoginResult
+                {
+                    Success = false,
+                    Message = "Tài khoản đã bị vô hiệu hóa."
+                };
+            }
+
+            // 8. kiểm tra tài khoản có bật 2fa không
             var twoFactor = await _context.UserTwoFactors
                 .FirstOrDefaultAsync(x => x.UserId == user.UserId);
 
-            if (twoFactor?.IsEnabled == 1)
+            if (twoFactor?.IsEnabled == 1 || user.TwoFactorEnabled == 1)
             {
                 var challengeToken =
                     await _twoFactorService.CreateLoginChallengeAsync(
@@ -209,11 +259,11 @@ namespace TaskFlowWebApplication.Services
                 };
             }
 
-            // 9. Không bật 2FA: trả UserId để Controller cấp JWT
+            // 9. không bật 2fa: trả userid để controller cấp jwt
             return new SocialLoginResult
             {
                 Success = true,
-                Message = "Đăng nhập Google thành công.",
+                Message = "Đăng nhập " + provider + " thành công.",
                 UserId = user.UserId,
                 RequiresTwoFactor = false
             };
