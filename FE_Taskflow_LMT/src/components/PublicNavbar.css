@@ -1,0 +1,381 @@
+/* Navbar dùng chung */
+
+.tf-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    width: 100%;
+    border-bottom: 1px solid #e7edf5;
+    background: #ffffff;
+    color: #334155;
+    font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+    .tf-navbar *,
+    .tf-navbar *::before,
+    .tf-navbar *::after {
+        box-sizing: border-box;
+    }
+
+    .tf-navbar .tf-navbar-inner {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        width: 100%;
+        max-width: 1200px;
+        min-height: 64px;
+        margin: 0 auto;
+        padding: 0 40px;
+    }
+
+    /* Logo */
+
+    .tf-navbar .tf-navbar-brand {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        gap: 8px;
+        color: #1e293b;
+        text-decoration: none;
+    }
+
+    .tf-navbar .tf-navbar-logo-icon {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: #2563eb;
+        color: #ffffff;
+        box-shadow: 0 2px 6px #2563eb26;
+    }
+
+        .tf-navbar .tf-navbar-logo-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+    .tf-navbar .tf-navbar-wordmark {
+        color: #1e293b;
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.4px;
+        white-space: nowrap;
+    }
+
+        .tf-navbar .tf-navbar-wordmark > span {
+            color: #2563eb;
+        }
+
+    /* Các trang */
+
+    .tf-navbar .tf-navbar-links {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .tf-navbar .tf-navbar-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 36px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        color: #475569;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.4;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+        .tf-navbar .tf-navbar-link:hover {
+            color: #1e40af;
+            background: #f1f5fb;
+        }
+
+        .tf-navbar .tf-navbar-link.is-active {
+            color: #2563eb;
+            background: #edf3ff;
+            font-weight: 600;
+        }
+
+    /* Các nút bên phải */
+
+    .tf-navbar .tf-navbar-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 9px;
+        min-width: 0;
+        margin-left: auto;
+    }
+
+    .tf-navbar .tf-navbar-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        gap: 7px;
+        min-height: 38px;
+        margin: 0;
+        padding: 9px 14px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-align: center;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .tf-navbar .tf-navbar-primary {
+        border-color: #2563eb;
+        background: #2563eb;
+        color: #ffffff;
+        box-shadow: 0 2px 5px #2563eb1a;
+    }
+
+        .tf-navbar .tf-navbar-primary:hover {
+            border-color: #1d4ed8;
+            background: #1d4ed8;
+            color: #ffffff;
+        }
+
+    /* Thông tin tài khoản */
+
+    .tf-navbar .tf-navbar-profile {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        max-width: 185px;
+        padding: 5px 7px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        color: #334155;
+        text-decoration: none;
+    }
+
+        .tf-navbar .tf-navbar-profile:hover {
+            border-color: #e5edf9;
+            background: #f6f9ff;
+        }
+
+    .tf-navbar .tf-navbar-avatar {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        border: 1px solid #dce8ff;
+        border-radius: 50%;
+        background: #eaf1ff;
+        color: #2563eb;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1;
+        object-fit: cover;
+    }
+
+    .tf-navbar .tf-navbar-user-meta {
+        display: block;
+        min-width: 0;
+    }
+
+        .tf-navbar .tf-navbar-user-meta strong,
+        .tf-navbar .tf-navbar-user-meta small {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tf-navbar .tf-navbar-user-meta strong {
+            color: #334155;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+
+        .tf-navbar .tf-navbar-user-meta small {
+            color: #8290a5;
+            font-size: 10px;
+            font-weight: 400;
+            line-height: 1.5;
+        }
+
+    /* Đăng xuất */
+
+    .tf-navbar .tf-navbar-logout {
+        border-color: #f3dddd;
+        background: #fff5f5;
+        color: #b45353;
+        box-shadow: none;
+    }
+
+        .tf-navbar .tf-navbar-logout:hover {
+            border-color: #edc7c7;
+            background: #ffeded;
+            color: #9f3838;
+        }
+
+    .tf-navbar .tf-navbar-link:focus-visible,
+    .tf-navbar .tf-navbar-brand:focus-visible,
+    .tf-navbar .tf-navbar-action:focus-visible,
+    .tf-navbar .tf-navbar-profile:focus-visible {
+        outline: 3px solid #94bcff;
+        outline-offset: 3px;
+    }
+
+/* Màn hình vừa */
+
+@media (max-width: 1120px) {
+    .tf-navbar .tf-navbar-inner {
+        gap: 16px;
+        padding-right: 32px;
+        padding-left: 32px;
+    }
+
+    .tf-navbar .tf-navbar-link {
+        padding-right: 8px;
+        padding-left: 8px;
+        font-size: 13px;
+    }
+
+    .tf-navbar .tf-navbar-actions {
+        gap: 7px;
+    }
+
+    .tf-navbar .tf-navbar-action {
+        padding-right: 11px;
+        padding-left: 11px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 1000px) {
+    .tf-navbar .tf-navbar-inner {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0 20px;
+    }
+
+    .tf-navbar .tf-navbar-brand {
+        grid-column: 1;
+        grid-row: 1;
+        min-height: 64px;
+    }
+
+    .tf-navbar .tf-navbar-actions {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
+        max-width: 100%;
+    }
+
+    .tf-navbar .tf-navbar-links {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-content: center;
+        flex-wrap: wrap;
+        width: 100%;
+        padding: 2px 0 10px;
+        border-top: 1px solid #f0f3f8;
+    }
+
+    .tf-navbar .tf-navbar-link {
+        flex: 1;
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+}
+
+/* Điện thoại */
+
+@media (max-width: 640px) {
+    .tf-navbar .tf-navbar-inner {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 18px 13px;
+    }
+
+    .tf-navbar .tf-navbar-brand {
+        min-height: 60px;
+        justify-self: start;
+    }
+
+    .tf-navbar .tf-navbar-links {
+        grid-column: 1;
+        grid-row: 2;
+        gap: 2px;
+        padding: 0 0 10px;
+        border-top: 0;
+    }
+
+    .tf-navbar .tf-navbar-link {
+        min-height: 34px;
+        padding: 7px 4px;
+        font-size: 12px;
+    }
+
+    .tf-navbar .tf-navbar-actions {
+        display: grid;
+        grid-column: 1;
+        grid-row: 3;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .tf-navbar .tf-navbar-action {
+        width: 100%;
+        min-width: 0;
+        padding: 9px 10px;
+        font-size: 13px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .tf-navbar .tf-navbar-profile {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        max-width: 100%;
+        padding: 8px 0;
+        border-radius: 8px;
+    }
+
+    .tf-navbar .tf-navbar-user-meta strong,
+    .tf-navbar .tf-navbar-user-meta small {
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .tf-navbar .tf-navbar-user-meta small {
+        font-size: 11px;
+    }
+
+    .tf-navbar .tf-navbar-space {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .tf-navbar .tf-navbar-logout {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .tf-navbar .tf-navbar-actions.is-authenticated {
+        padding-top: 2px;
+        border-top: 1px solid #edf1f7;
+    }
+}

@@ -1,0 +1,151 @@
+/* ─── Shared Navbar ──────────────────────────────────────
+   Used by Homepage and Featurespage (and any future pages)
+   ───────────────────────────────────────────────────── */
+
+.features-nav {
+    width: 100%;
+    background: #ffffff;
+    border-bottom: 1px solid #e9ecef;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.features-nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 40px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 40px;
+}
+
+/* ── Logo ── */
+.features-nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1e293b;
+    flex-shrink: 0;
+}
+
+.features-nav-logo:hover {
+    color: #1e293b;
+}
+
+.logo-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    flex-shrink: 0;
+}
+
+.logo-flow {
+    color: #2563eb;
+}
+
+/* ── Nav links ── */
+.features-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+}
+
+.features-nav-links li a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 14px;
+    color: #334155;
+    font-size: 14.5px;
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: background 0.15s, color 0.15s;
+}
+
+.features-nav-links li a:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.features-nav-links li a.active {
+    color: #2563eb;
+    border-bottom: 2px solid #2563eb;
+    border-radius: 0;
+    padding-bottom: 6px;
+    font-weight: 600;
+}
+
+/* ── Auth buttons ── */
+.features-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.btn-login {
+    background: none;
+    border: none;
+    padding: 8px 16px;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s;
+}
+
+.btn-login:hover {
+    background: #f1f5f9;
+}
+
+.btn-start {
+    background: #2563eb;
+    color: #fff;
+    padding: 9px 22px;
+    border-radius: 8px;
+    font-size: 14.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s, box-shadow 0.15s;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+}
+
+.btn-start:hover {
+    background: #1d4ed8;
+    color: #fff;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .features-nav-inner {
+        padding: 0 20px;
+        gap: 20px;
+    }
+
+    .features-nav-links {
+        display: none;
+    }
+}
+
+a.btn-login {
+    text-decoration: none;
+}

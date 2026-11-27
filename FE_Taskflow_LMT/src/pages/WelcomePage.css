@@ -1,0 +1,662 @@
+.tf-welcome-stage {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    place-items: center;
+    gap: 52px;
+    width: 100%;
+    min-height: 100svh;
+    overflow: hidden;
+    padding: 58px 28px 24px;
+    background: linear-gradient( 145deg, #f1f8ff 0%, #fcfdff 54%, #f6f4ff 100% );
+    color: #16304e;
+    font-family: "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+    .tf-welcome-stage *,
+    .tf-welcome-stage *::before,
+    .tf-welcome-stage *::after {
+        box-sizing: border-box;
+    }
+
+    /* Các vòng tròn nền */
+    .tf-welcome-stage::before,
+    .tf-welcome-stage::after {
+        position: absolute;
+        top: 46%;
+        left: 50%;
+        z-index: 0;
+        width: min(1040px, 88vw);
+        aspect-ratio: 1;
+        border: 1px solid #d6e6fa73;
+        border-radius: 50%;
+        content: "";
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+
+    .tf-welcome-stage::after {
+        width: min(790px, 70vw);
+        border-color: #dce8f957;
+    }
+
+.tf-welcome-backdrop,
+.tf-welcome-grid {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.tf-welcome-glow {
+    position: absolute;
+    display: block;
+    width: 700px;
+    height: 700px;
+    border-radius: 50%;
+    filter: blur(22px);
+    animation: tf-welcome-glow-drift 18s ease-in-out infinite alternate;
+}
+
+    .tf-welcome-glow.glow-one {
+        top: -220px;
+        left: -170px;
+        background: radial-gradient( circle, #c4e7ffb8 0%, #e0f1ff80 42%, transparent 70% );
+    }
+
+    .tf-welcome-glow.glow-two {
+        right: -220px;
+        bottom: -260px;
+        background: radial-gradient( circle, #dedcff9c 0%, #dceeff85 40%, transparent 70% );
+        animation-delay: -8s;
+    }
+
+.tf-welcome-grid {
+    background-image: linear-gradient(#8eaed914 1px, transparent 1px), linear-gradient(90deg, #8eaed914 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient( ellipse at center, #00000075 0%, transparent 72% );
+    -webkit-mask-image: radial-gradient( ellipse at center, #00000075 0%, transparent 72% );
+}
+
+/* Thẻ trang trí */
+.tf-welcome-decor {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.tf-welcome-note {
+    --note-tilt: -4deg;
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 218px;
+    min-height: 63px;
+    padding: 14px 16px;
+    border: 1px solid #ffffff;
+    border-radius: 14px;
+    background: #ffffffcf;
+    color: #6a819c;
+    box-shadow: 0 12px 32px #6d8ab31a, 0 2px 5px #6d8ab30a;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    opacity: 0;
+    backdrop-filter: blur(10px);
+    animation: tf-welcome-note-in 700ms ease 1s forwards, tf-welcome-note-float 8s ease-in-out infinite;
+}
+
+    .tf-welcome-note > svg {
+        flex-shrink: 0;
+        width: 20px;
+        height: 20px;
+        color: #6393d9;
+    }
+
+    .tf-welcome-note .note-dot {
+        flex-shrink: 0;
+        width: 8px;
+        height: 8px;
+        margin-right: 2px;
+        border-radius: 50%;
+        background: #79a7ed;
+        box-shadow: 0 0 0 5px #edf4ff;
+    }
+
+    .tf-welcome-note.note-plan {
+        top: 31%;
+        left: clamp(20px, calc(50% - 595px), 185px);
+    }
+
+        .tf-welcome-note.note-plan > svg {
+            width: 16px;
+            height: 16px;
+            margin-left: auto;
+            color: #8ab5e2;
+        }
+
+    .tf-welcome-note.note-team {
+        --note-tilt: 4deg;
+        top: 40%;
+        right: clamp(20px, calc(50% - 620px), 180px);
+        width: 225px;
+        animation-delay: 1100ms, -2s;
+    }
+
+        .tf-welcome-note.note-team > svg {
+            width: 32px;
+            height: 32px;
+            padding: 7px;
+            border-radius: 9px;
+            background: #edf6ff;
+            color: #79a1d9;
+        }
+
+    .tf-welcome-note.note-done {
+        --note-tilt: -3deg;
+        top: 71%;
+        left: clamp(28px, calc(50% - 550px), 220px);
+        animation-delay: 1200ms, -4s;
+    }
+
+        .tf-welcome-note.note-done > svg {
+            width: 29px;
+            height: 29px;
+            padding: 6px;
+            border-radius: 9px;
+            background: #eaf8f2;
+            color: #66b297;
+        }
+
+/* Nội dung chính */
+.tf-welcome-content {
+    position: relative;
+    z-index: 2;
+    width: min(720px, 100%);
+    min-width: 0;
+    text-align: center;
+}
+
+.tf-welcome-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 0 27px;
+    color: #16304e;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.7px;
+}
+
+    .tf-welcome-brand b {
+        color: #2563eb;
+        font-weight: 700;
+    }
+
+.tf-welcome-logo {
+    display: grid;
+    place-items: center;
+    width: 41px;
+    height: 41px;
+    border: 1px solid #4082f7;
+    border-radius: 12px;
+    background: linear-gradient(140deg, #4b93ff, #2464e9);
+    color: #ffffff;
+    box-shadow: 0 5px 13px #2563eb20, inset 0 1px 0 #ffffff3b;
+}
+
+    .tf-welcome-logo svg {
+        width: 25px;
+        height: 25px;
+    }
+
+.tf-welcome-eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin: 0 0 22px;
+    color: #6f8fb8;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.7;
+    letter-spacing: 1.6px;
+}
+
+    .tf-welcome-eyebrow svg {
+        flex-shrink: 0;
+        width: 14px;
+        height: 14px;
+        color: #83a6d4;
+    }
+
+.tf-welcome-content h1 {
+    margin: 0;
+    color: #17314e;
+    font-size: clamp(35px, 3.55vw, 51px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -1.8px;
+}
+
+    .tf-welcome-content h1 > span {
+        display: inline-block;
+        margin-top: 8px;
+        background: linear-gradient( 110deg, #2367e9 18%, #5089f4 66%, #627ce7 100% );
+        color: #2563eb;
+        font-size: clamp(70px, 7vw, 96px);
+        font-weight: 750;
+        line-height: 1.12;
+        letter-spacing: -4px;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+.tf-welcome-description {
+    max-width: 520px;
+    margin: 23px auto 0;
+    color: #788ba2;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.85;
+}
+
+/* Nút vào trang chủ */
+.tf-welcome-stage .tf-welcome-enter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    min-height: 50px;
+    max-width: 100%;
+    margin: 29px 0 0;
+    padding: 13px 25px;
+    border: 1px solid #2c6ae9;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #337bfa, #245fe4);
+    color: #ffffff;
+    box-shadow: 0 10px 24px #2563eb24, inset 0 1px 0 #ffffff24;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: transform 180ms, box-shadow 180ms, background-color 180ms;
+}
+
+    .tf-welcome-stage .tf-welcome-enter:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 28px #2563eb30, inset 0 1px 0 #ffffff24;
+    }
+
+    .tf-welcome-stage .tf-welcome-enter:active {
+        transform: translateY(0);
+    }
+
+    .tf-welcome-stage .tf-welcome-enter:focus-visible {
+        outline: 3px solid #9dc4ff;
+        outline-offset: 5px;
+    }
+
+.tf-welcome-enter > svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    transition: transform 180ms;
+}
+
+.tf-welcome-enter:hover > svg {
+    transform: translateX(3px);
+}
+
+.tf-welcome-hint {
+    margin: 17px 0 0;
+    color: #97a7ba;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.tf-welcome-features {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    margin-top: 32px;
+    color: #6e839c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+    .tf-welcome-features > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .tf-welcome-features svg {
+        flex-shrink: 0;
+        width: 15px;
+        height: 15px;
+        color: #74b4a6;
+    }
+
+.tf-welcome-footer {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    color: #a7b5c6;
+    font-size: 9px;
+    font-weight: 500;
+    line-height: 1.6;
+    letter-spacing: 1.8px;
+    text-align: center;
+}
+
+    .tf-welcome-footer > small {
+        color: #9cacc0;
+        font-size: 10px;
+        font-weight: 400;
+        line-height: 1.6;
+        letter-spacing: 0;
+    }
+
+/* Xuất hiện lần lượt */
+.tf-welcome-brand,
+.tf-welcome-eyebrow,
+.tf-welcome-content h1,
+.tf-welcome-description,
+.tf-welcome-enter,
+.tf-welcome-hint,
+.tf-welcome-features,
+.tf-welcome-footer {
+    animation: tf-welcome-content-in 650ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.tf-welcome-brand {
+    animation-delay: 30ms;
+}
+
+.tf-welcome-eyebrow {
+    animation-delay: 120ms;
+}
+
+.tf-welcome-content h1 {
+    animation-delay: 220ms;
+}
+
+.tf-welcome-description {
+    animation-delay: 330ms;
+}
+
+.tf-welcome-enter {
+    animation-delay: 430ms;
+}
+
+.tf-welcome-hint {
+    animation-delay: 500ms;
+}
+
+.tf-welcome-features {
+    animation-delay: 570ms;
+}
+
+.tf-welcome-footer {
+    animation-delay: 660ms;
+}
+
+/* Chuyển sang trang chủ */
+.tf-welcome-stage[data-leaving="true"] {
+    pointer-events: none;
+    animation: tf-welcome-stage-out 320ms ease both;
+}
+
+.tf-home-arrival {
+    animation: tf-home-arrival-in 400ms ease backwards;
+}
+
+    .tf-home-arrival main h1:focus {
+        outline: none;
+    }
+
+@keyframes tf-welcome-content-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes tf-welcome-note-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes tf-welcome-note-float {
+    0%, 100% {
+        transform: translateY(0) rotate(var(--note-tilt));
+    }
+
+    50% {
+        transform: translateY(-10px) rotate(var(--note-tilt));
+    }
+}
+
+@keyframes tf-welcome-glow-drift {
+    from {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    to {
+        transform: translate3d(35px, 22px, 0) scale(1.06);
+    }
+}
+
+@keyframes tf-welcome-stage-out {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateY(-7px) scale(1.012);
+    }
+}
+
+@keyframes tf-home-arrival-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+    .tf-welcome-decor {
+        display: none;
+    }
+}
+
+/* Điện thoại */
+@media (max-width: 600px) {
+    .tf-welcome-stage {
+        gap: 38px;
+        padding: 43px 20px 21px;
+    }
+
+        .tf-welcome-stage::before {
+            top: 41%;
+            width: 150vw;
+        }
+
+        .tf-welcome-stage::after {
+            top: 41%;
+            width: 115vw;
+        }
+
+    .tf-welcome-grid {
+        background-size: 38px 38px;
+    }
+
+    .tf-welcome-glow {
+        width: 500px;
+        height: 500px;
+    }
+
+        .tf-welcome-glow.glow-one {
+            top: -190px;
+            left: -230px;
+        }
+
+        .tf-welcome-glow.glow-two {
+            right: -240px;
+            bottom: -220px;
+        }
+
+    .tf-welcome-brand {
+        margin-bottom: 25px;
+        font-size: 21px;
+    }
+
+    .tf-welcome-logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+    }
+
+    .tf-welcome-eyebrow {
+        gap: 6px;
+        margin-bottom: 18px;
+        font-size: 8px;
+        letter-spacing: 1.2px;
+    }
+
+    .tf-welcome-content h1 {
+        font-size: clamp(29px, 7.7vw, 37px);
+        letter-spacing: -1px;
+    }
+
+        .tf-welcome-content h1 > span {
+            margin-top: 10px;
+            font-size: clamp(52px, 18vw, 72px);
+            letter-spacing: -2.8px;
+        }
+
+    .tf-welcome-description {
+        max-width: 380px;
+        margin-top: 21px;
+        font-size: 14px;
+        line-height: 1.8;
+    }
+
+    .tf-welcome-stage .tf-welcome-enter {
+        min-height: 48px;
+        margin-top: 26px;
+        padding: 12px 21px;
+        font-size: 13px;
+    }
+
+    .tf-welcome-hint {
+        max-width: 280px;
+        margin-right: auto;
+        margin-left: auto;
+        font-size: 10px;
+    }
+
+    .tf-welcome-features {
+        flex-direction: column;
+        gap: 9px;
+        margin-top: 26px;
+        font-size: 11px;
+    }
+
+    .tf-welcome-footer {
+        font-size: 8px;
+        letter-spacing: 1.5px;
+    }
+
+        .tf-welcome-footer > small {
+            font-size: 9px;
+        }
+}
+
+/* Màn hình máy tính có chiều cao thấp */
+@media (max-height: 700px) and (min-width: 601px) {
+    .tf-welcome-stage {
+        gap: 30px;
+        padding-top: 30px;
+    }
+
+    .tf-welcome-brand {
+        margin-bottom: 18px;
+    }
+
+    .tf-welcome-content h1 {
+        font-size: 39px;
+    }
+
+        .tf-welcome-content h1 > span {
+            font-size: 74px;
+        }
+
+    .tf-welcome-description {
+        margin-top: 17px;
+    }
+
+    .tf-welcome-features {
+        margin-top: 25px;
+    }
+
+    .tf-welcome-decor {
+        display: none;
+    }
+}
+
+/* Tôn trọng cài đặt giảm chuyển động của người dùng */
+@media (prefers-reduced-motion: reduce) {
+    .tf-welcome-stage,
+    .tf-welcome-stage *,
+    .tf-welcome-stage *::before,
+    .tf-welcome-stage *::after,
+    .tf-home-arrival {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .tf-welcome-note {
+        opacity: 1;
+    }
+
+    .tf-welcome-stage .tf-welcome-enter:hover,
+    .tf-welcome-stage .tf-welcome-enter:active,
+    .tf-welcome-enter:hover > svg {
+        transform: none;
+    }
+}
