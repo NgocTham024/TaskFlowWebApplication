@@ -1,6 +1,5 @@
+using System.Diagnostics;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 
 namespace TaskFlowWebApplication.Services
@@ -16,13 +15,20 @@ namespace TaskFlowWebApplication.Services
 
     public class FacebookTokenService
     {
+        private static readonly TimeSpan FacebookTimeout = TimeSpan.FromSeconds(10);
+
         private readonly HttpClient _client;
         private readonly IConfiguration _configuration;
+        private readonly ILogger<FacebookTokenService> _logger;
 
-        public FacebookTokenService(HttpClient client, IConfiguration configuration)
+        public FacebookTokenService(
+            HttpClient client,
+            IConfiguration configuration,
+            ILogger<FacebookTokenService> logger)
         {
             _client = client;
             _configuration = configuration;
+            _logger = logger;
         }
 
         public async Task<FacebookIdentity> ValidateAsync(string accessToken, CancellationToken cancellationToken)
@@ -42,18 +48,37 @@ namespace TaskFlowWebApplication.Services
 
             try
             {
-                // kiểm tra token thuộc đúng ứng dụng và còn hiệu lực
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeoutCts.CancelAfter(FacebookTimeout);
+
+                // Chỉ cần debug_token: endpoint này đã xác minh token hợp lệ,
+                // đúng app, đúng loại USER và trả về user_id.
+                // Trước đây code gọi thêm /me chỉ để lấy email, nhưng email
+                // không còn bắt buộc nên bỏ hẳn request thứ hai để giảm độ trễ.
                 string debugUrl = "https://graph.facebook.com/" + Uri.EscapeDataString(version)
                     + "/debug_token?input_token=" + Uri.EscapeDataString(accessToken);
                 using var debugRequest = new HttpRequestMessage(HttpMethod.Get, debugUrl);
                 debugRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", appId + "|" + appSecret);
-                using var debugResponse = await _client.SendAsync(debugRequest, cancellationToken);
+
+                var stopwatch = Stopwatch.StartNew();
+                using var debugResponse = await _client.SendAsync(
+                    debugRequest,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    timeoutCts.Token);
+                stopwatch.Stop();
+
+                _logger.LogInformation(
+                    "Facebook debug_token -> {StatusCode} in {ElapsedMs} ms",
+                    (int)debugResponse.StatusCode,
+                    stopwatch.ElapsedMilliseconds);
+
                 if (!debugResponse.IsSuccessStatusCode)
                 {
                     return new FacebookIdentity { Message = "Facebook không chấp nhận token đăng nhập." };
                 }
 
-                using var debugJson = JsonDocument.Parse(await debugResponse.Content.ReadAsStringAsync(cancellationToken));
+                using var debugJson = JsonDocument.Parse(
+                    await debugResponse.Content.ReadAsStringAsync(timeoutCts.Token));
                 var data = debugJson.RootElement.GetProperty("data");
                 long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 string? userId = data.GetProperty("user_id").GetString();
@@ -68,27 +93,12 @@ namespace TaskFlowWebApplication.Services
                     return new FacebookIdentity { Message = "Token Facebook sai ứng dụng hoặc đã hết hạn." };
                 }
 
-                using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(appSecret));
-                string proof = Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(accessToken))).ToLowerInvariant();
-                string profileUrl = "https://graph.facebook.com/" + Uri.EscapeDataString(version)
-                    + "/me?fields=id,email&appsecret_proof=" + proof;
-                using var profileRequest = new HttpRequestMessage(HttpMethod.Get, profileUrl);
-                profileRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                using var profileResponse = await _client.SendAsync(profileRequest, cancellationToken);
-                if (!profileResponse.IsSuccessStatusCode)
-                {
-                    return new FacebookIdentity { Message = "Không lấy được thông tin Facebook." };
-                }
-
-                using var profileJson = JsonDocument.Parse(await profileResponse.Content.ReadAsStringAsync(cancellationToken));
-                var profile = profileJson.RootElement;
-                if (profile.GetProperty("id").GetString() != userId)
-                {
-                    return new FacebookIdentity { Message = "Thông tin Facebook không khớp token." };
-                }
-
-                string email = profile.TryGetProperty("email", out var emailValue) ? emailValue.GetString() ?? "" : "";
-                return new FacebookIdentity { Success = true, UserId = userId, Email = email.Trim().ToLowerInvariant() };
+                return new FacebookIdentity { Success = true, UserId = userId };
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                _logger.LogWarning("Facebook debug_token quá thời gian chờ {TimeoutSeconds}s.", FacebookTimeout.TotalSeconds);
+                return new FacebookIdentity { Message = "Facebook phản hồi quá chậm. Vui lòng thử lại." };
             }
             catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException
                 || ex is JsonException || ex is KeyNotFoundException || ex is InvalidOperationException || ex is FormatException)

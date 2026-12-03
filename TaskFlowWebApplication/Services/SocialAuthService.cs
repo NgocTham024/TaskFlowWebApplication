@@ -129,14 +129,25 @@ namespace TaskFlowWebApplication.Services
             {
                 await using var transaction = await _context.Database.BeginTransactionAsync();
 
-                if (string.IsNullOrWhiteSpace(email))
+                string normalizedEmail = (email ?? string.Empty).Trim().ToLowerInvariant();
+
+                // Facebook có thể không trả email khi ứng dụng chưa được cấp quyền email.
+                // Vẫn tạo tài khoản bằng email nội bộ để không chặn đăng nhập.
+                if (string.IsNullOrWhiteSpace(normalizedEmail))
                 {
-                    return new SocialLoginResult { Message = "Facebook chưa cung cấp email. Vui lòng cho phép chia sẻ email hoặc đăng nhập bằng tài khoản TaskFlow." };
+                    string placeholderBase = provider.ToLowerInvariant() + "_" + providerUserId;
+                    normalizedEmail = placeholderBase + "@social.local";
+
+                    int emailSuffix = 1;
+                    while (await _context.Users.AnyAsync(x => x.Email == normalizedEmail))
+                    {
+                        normalizedEmail = placeholderBase + "_" + emailSuffix++ + "@social.local";
+                    }
                 }
 
                 // kiểm tra email đã tồn tại trong taskflow chưa
                 user = await _context.Users
-                    .FirstOrDefaultAsync(x => x.Email == email);
+                    .FirstOrDefaultAsync(x => x.Email == normalizedEmail);
 
                 if (user != null)
                 {
@@ -179,7 +190,7 @@ namespace TaskFlowWebApplication.Services
                     user = new User
                     {
                         Username = username,
-                        Email = email,
+                        Email = normalizedEmail,
                         PasswordHash = BCrypt.Net.BCrypt.HashPassword(
                             randomPassword),
                         IsEmailVerified = 1, IsActive = 1, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
