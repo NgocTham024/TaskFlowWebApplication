@@ -1209,6 +1209,30 @@ html {
     color: #b42318;
 }
 
+.auth-provider-status {
+    display: block;
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+    overflow-wrap: anywhere;
+    color: #5f6673;
+}
+
+.auth-provider-status-error {
+    color: #b42318;
+}
+
+.auth-provider-retry {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 @media (max-width: 1200px) {
     .auth-page .auth-social-row .auth-social {
         gap: 8px;

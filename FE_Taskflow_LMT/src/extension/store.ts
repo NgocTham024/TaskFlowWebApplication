@@ -371,7 +371,9 @@ export function setBackendUser(user: CurrentUser | null): void {
             id: "backend:" + user.userId,
             name: user.fullName || user.username,
             username: user.username,
-            email: user.email,
+            // Email nội bộ dùng cho tài khoản Facebook chưa cấp quyền email,
+            // không hiển thị địa chỉ giả này cho người dùng.
+            email: user.email.endsWith("@social.local") ? "" : user.email,
             phone: user.phone ?? "",
             avatar: rawAvatar.startsWith("/") ? BASE_URL + rawAvatar : rawAvatar,
             twoFactorEnabled: user.twoFactorEnabled ?? 0,

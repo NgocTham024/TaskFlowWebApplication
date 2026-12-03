@@ -3,9 +3,25 @@ interface FacebookResponse {
     authResponse?: { accessToken?: string };
 }
 
+interface FacebookInitOptions {
+    appId: string;
+    version: string;
+    cookie: boolean;
+    xfbml: boolean;
+    /**
+     * Tắt FedCM của Facebook SDK.
+     * Nếu để mặc định, FB.login() sẽ thử FedCM trước rồi mới mở popup,
+     * khiến popup đăng nhập bị trễ vài giây.
+     */
+    fedCM?: boolean;
+}
+
 export interface FacebookSdk {
-    init(options: { appId: string; version: string; cookie: boolean; xfbml: boolean }): void;
-    login(callback: (response: FacebookResponse) => void, options: { scope: string; return_scopes: boolean }): void;
+    init(options: FacebookInitOptions): void;
+    login(
+        callback: (response: FacebookResponse) => void,
+        options?: { scope?: string; return_scopes?: boolean }
+    ): void;
 }
 
 declare global {
@@ -15,11 +31,20 @@ declare global {
     }
 }
 
+const SDK_SCRIPT_ID = "facebook-jssdk";
+const SDK_TIMEOUT_MS = 12000;
+
 let sdkPromise: Promise<FacebookSdk> | null = null;
 
+function readConfig() {
+    return {
+        appId: import.meta.env.VITE_FACEBOOK_APP_ID?.trim(),
+        version: import.meta.env.VITE_FACEBOOK_API_VERSION?.trim() || "v27.0",
+    };
+}
+
 export function loadFacebookSdk(): Promise<FacebookSdk> {
-    const appId = import.meta.env.VITE_FACEBOOK_APP_ID?.trim();
-    const version = import.meta.env.VITE_FACEBOOK_API_VERSION?.trim() || "v27.0";
+    const { appId, version } = readConfig();
     if (!appId || !/^\d+$/.test(appId)) {
         return Promise.reject(new Error("Chưa cấu hình VITE_FACEBOOK_APP_ID trong .env.local."));
     }
@@ -29,17 +54,50 @@ export function loadFacebookSdk(): Promise<FacebookSdk> {
     }
 
     sdkPromise = new Promise<FacebookSdk>((resolve, reject) => {
-        const timer = window.setTimeout(() => reject(new Error("Không tải được Facebook SDK. Kiểm tra mạng hoặc trình chặn quảng cáo.")), 15000);
-        function initialize() {
-            if (!window.FB) {
+        let settled = false;
+
+        const timer = window.setTimeout(() => {
+            fail(new Error("Không tải được Facebook SDK. Kiểm tra mạng hoặc trình chặn quảng cáo."));
+        }, SDK_TIMEOUT_MS);
+
+        function fail(error: Error) {
+            if (settled) {
                 return;
             }
+            settled = true;
             window.clearTimeout(timer);
+            // Xoá script lỗi để lần thử lại có thể tạo mới.
+            document.getElementById(SDK_SCRIPT_ID)?.remove();
+            // Cho phép lần bấm sau tải lại SDK thay vì giữ promise lỗi mãi mãi.
+            sdkPromise = null;
+            reject(error);
+        }
+
+        function initialize() {
+            if (settled) {
+                return;
+            }
+
+            const sdk = window.FB;
+            if (!sdk) {
+                // script đã load nhưng SDK chưa sẵn sàng; để timeout xử lý.
+                return;
+            }
+
             try {
-                window.FB.init({ appId, version, cookie: false, xfbml: false });
-                resolve(window.FB);
+                sdk.init({
+                    appId,
+                    version,
+                    cookie: false,
+                    xfbml: false,
+                    // Mở popup ngay, bỏ qua bước dò FedCM (nguyên nhân gây trễ ~3-4s).
+                    fedCM: false,
+                });
+                settled = true;
+                window.clearTimeout(timer);
+                resolve(sdk);
             } catch {
-                reject(new Error("Không khởi tạo được Facebook SDK."));
+                fail(new Error("Không khởi tạo được Facebook SDK."));
             }
         }
 
@@ -49,19 +107,24 @@ export function loadFacebookSdk(): Promise<FacebookSdk> {
         }
 
         window.fbAsyncInit = initialize;
-        let script = document.getElementById("facebook-jssdk") as HTMLScriptElement | null;
+
+        let script = document.getElementById(SDK_SCRIPT_ID) as HTMLScriptElement | null;
         if (!script) {
             script = document.createElement("script");
-            script.id = "facebook-jssdk";
+            script.id = SDK_SCRIPT_ID;
             script.src = "https://connect.facebook.net/vi_VN/sdk.js";
             script.async = true;
             script.defer = true;
-            script.onerror = () => {
-                window.clearTimeout(timer);
-                reject(new Error("Không tải được Facebook SDK."));
-            };
             document.head.appendChild(script);
         }
+
+        const currentScript = script;
+        currentScript.addEventListener("error", () => {
+            // Xoá script lỗi để lần thử lại có thể tạo mới.
+            currentScript.remove();
+            fail(new Error("Không tải được Facebook SDK."));
+        }, { once: true });
     });
+
     return sdkPromise;
 }

@@ -582,22 +582,44 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
     }
 
     const facebookSdk = useRef<FacebookSdk | null>(null);
+    const [facebookStatus, setFacebookStatus] = useState<"loading" | "ready" | "error">("loading");
+    const [facebookReload, setFacebookReload] = useState(0);
     const [facebookWaiting, setFacebookWaiting] = useState(false);
     const facebookPending = useRef(false);
+    const facebookLoginAttempt = useRef(0);
+    const facebookWatchdog = useRef<number | null>(null);
 
     useEffect(() => {
         let active = true;
+        facebookSdk.current = null;
         loadFacebookSdk().then((sdk) => {
-            if (active) {
-                facebookSdk.current = sdk;
+            if (!active) {
+                return;
             }
+            facebookSdk.current = sdk;
+            setFacebookStatus("ready");
         }).catch(() => {
-            if (active) {
-                facebookSdk.current = null;
+            if (!active) {
+                return;
             }
+            facebookSdk.current = null;
+            setFacebookStatus("error");
         });
         return () => { active = false; };
+    }, [facebookReload]);
+
+    useEffect(() => () => {
+        if (facebookWatchdog.current !== null) {
+            window.clearTimeout(facebookWatchdog.current);
+        }
     }, []);
+
+    function retryFacebookSdk() {
+        setError("");
+        setNotice("");
+        setFacebookStatus("loading");
+        setFacebookReload((previous) => previous + 1);
+    }
 
     function handleFacebookClick() {
         if (submittingRef.current || facebookPending.current || isOtpStep) {
@@ -606,28 +628,64 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
 
         setError("");
         setNotice("");
-        if (!facebookSdk.current) {
-            setNotice("Đăng nhập Facebook hiện chưa sẵn sàng. Vui lòng thử lại sau.");
+
+        if (facebookStatus === "loading") {
+            return;
+        }
+
+        if (facebookStatus === "error" || !facebookSdk.current) {
+            retryFacebookSdk();
             return;
         }
 
         facebookPending.current = true;
         setFacebookWaiting(true);
+
+        const attempt = ++facebookLoginAttempt.current;
+        const clearWatchdog = () => {
+            if (facebookWatchdog.current !== null) {
+                window.clearTimeout(facebookWatchdog.current);
+                facebookWatchdog.current = null;
+            }
+        };
+        const stopWaiting = () => {
+            if (facebookLoginAttempt.current !== attempt) {
+                return false;
+            }
+            facebookPending.current = false;
+            setFacebookWaiting(false);
+            clearWatchdog();
+            return true;
+        };
+
+        clearWatchdog();
+        // FB SDK không báo lỗi khi popup bị trình duyệt chặn,
+        // nên đặt watchdog để nút không bị treo ở trạng thái "Đang chờ Facebook...".
+        facebookWatchdog.current = window.setTimeout(() => {
+            if (facebookLoginAttempt.current !== attempt) {
+                return;
+            }
+            facebookPending.current = false;
+            setFacebookWaiting(false);
+            facebookWatchdog.current = null;
+            setError("Không nhận được phản hồi từ Facebook. Hãy kiểm tra trình chặn popup rồi thử lại.");
+        }, 60000);
+
         try {
             // gọi popup ngay trong thao tác bấm để trình duyệt không chặn
             facebookSdk.current.login((response) => {
-                facebookPending.current = false;
-                setFacebookWaiting(false);
+                if (!stopWaiting()) {
+                    return;
+                }
                 const accessToken = response.authResponse?.accessToken;
                 if (response.status !== "connected" || !accessToken) {
                     setError("Bạn đã hủy hoặc chưa cấp quyền đăng nhập Facebook.");
                     return;
                 }
                 void completeFacebookLogin(accessToken);
-            }, { scope: "public_profile,email", return_scopes: true });
+            }, { scope: "public_profile" });
         } catch {
-            facebookPending.current = false;
-            setFacebookWaiting(false);
+            stopWaiting();
             setError("Không mở được Facebook. Vui lòng cho phép popup và thử lại.");
         }
     }
@@ -780,8 +838,8 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
                                 <button
                                     type="button"
                                     className="auth-social auth-social-facebook"
-                                    disabled={loading || isOtpStep || facebookWaiting}
-                                    aria-busy={facebookWaiting}
+                                    disabled={loading || isOtpStep || facebookStatus !== "ready" || facebookWaiting}
+                                    aria-busy={facebookStatus === "loading" || facebookWaiting}
                                     aria-label="Đăng nhập bằng Facebook"
                                     onClick={handleFacebookClick}
                                 >
@@ -794,6 +852,17 @@ export default function AuthPage({ mode }: { mode: AuthMode }) {
                                         <span>Facebook</span>
                                     </span>
                                 </button>
+                                {facebookStatus === "loading" && (
+                                    <p className="auth-provider-status" role="status">Đang tải Facebook…</p>
+                                )}
+                                {facebookStatus === "error" && (
+                                    <p className="auth-provider-status auth-provider-status-error" role="status">
+                                        Không tải được Facebook.{" "}
+                                        <button type="button" className="auth-provider-retry" onClick={retryFacebookSdk}>
+                                            Thử lại
+                                        </button>
+                                    </p>
+                                )}
                                 {facebookWaiting && <p className="auth-provider-status" role="status">Đang chờ Facebook...</p>}
                                 </div>
                             </div>

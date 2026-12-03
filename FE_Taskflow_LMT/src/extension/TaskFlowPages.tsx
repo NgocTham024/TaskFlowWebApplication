@@ -895,7 +895,7 @@ export function ProfilePage() {
                             <input
                                 readOnly
                                 value={user?.email ?? ""}
-                                placeholder="Tài khoản đăng ký bằng SĐT"
+                                placeholder="Chưa cập nhật email"
                             />
                         </label>
                     </div>
